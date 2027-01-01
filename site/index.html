@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>壮美岭南 · 南方风物图鉴</title>
+  <meta name="description" content="壮美岭南 · 南方风物图鉴：以广西为起点，串联广东、湖南、贵州、云南、海南、福建、江西、湖北、重庆、四川等南方省区的文旅图鉴。可拖拽的 3D 风物轮播、可点选省区的岭南交互地图、主题路线动画、特色风景、民俗非遗、舌尖美食、应季物产与岭南人格测试。">
+  <meta name="theme-color" content="#08120F">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="壮美岭南">
+  <meta property="og:title" content="壮美岭南 · 南方风物图鉴">
+  <meta property="og:description" content="从桂林烟雨到南岭云海，从一碗粉到一座城。桂粤湘黔滇琼闽赣鄂渝川，一图尽览南方风物。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="壮美岭南 · 南方风物图鉴">
+  <meta name="twitter:description" content="从桂林烟雨到南岭云海，从一碗粉到一座城。一图尽览南方风物。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%2308120F'/%3E%3Crect x='6' y='6' width='52' height='52' rx='6' fill='none' stroke='%23E4C07A' stroke-width='2'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23E4C07A' font-family='serif'%3E桂%3C/text%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="assets/img/hero.webp" fetchpriority="high">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="js/geo.js" defer></script>
+  <script src="js/data.js" defer onerror="void 0"></script>
+  <script src="js/app.js" defer></script>
+  <script src="js/fx.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#explore">跳到主要内容</a>
+
+  <!-- ================= FX：轻量开场（纯 CSS 自动退场，fx.js 支持点击/按键跳过） ================= -->
+  <div class="fx-preloader" id="fxPreloader" aria-hidden="true">
+    <div class="fx-pre-seal">岭</div>
+    <div class="fx-pre-name">壮美岭南</div>
+    <div class="fx-pre-line"><i></i></div>
+    <div class="fx-pre-sub">LINGNAN ATLAS</div>
+  </div>
+
+  <!-- ================= FX：顶部金色阅读进度 ================= -->
+  <div class="fx-progress" id="fxProgress" aria-hidden="true"><i id="fxProgressBar"></i></div>
+
+  <!-- ================= 顶部导航 ================= -->
+  <header class="site-header" id="siteHeader">
+    <div class="header-inner container">
+      <a class="brand" href="#home" aria-label="壮美岭南 首页">
+        <span class="brand-seal" aria-hidden="true">岭</span>
+        <span class="brand-text">
+          <span class="brand-name" data-site="brand">壮美岭南</span>
+          <span class="brand-en">LINGNAN ATLAS</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" id="mainNav" aria-label="主导航">
+        <a class="nav-link is-active" href="#home" data-nav="home">首页</a>
+        <a class="nav-link" href="#explore" data-nav="explore">探索</a>
+        <a class="nav-link" href="#map" data-nav="map">地图</a>
+        <a class="nav-link" href="#scenic" data-nav="scenic">风景</a>
+        <a class="nav-link" href="#culture" data-nav="culture">民俗</a>
+        <a class="nav-link" href="#food" data-nav="food">美食</a>
+        <a class="nav-link" href="#products" data-nav="products">物产</a>
+        <a class="nav-link" href="#quiz" data-nav="quiz">测试</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-btn search-trigger" id="searchBtn" type="button" aria-label="打开搜索（快捷键 Command K 或斜杠）">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+          <span class="search-trigger-text">搜索风物</span>
+          <kbd class="search-kbd" aria-hidden="true">⌘K</kbd>
+        </button>
+
+        <button class="icon-btn plan-btn" id="planBtn" type="button" aria-label="打开我的行程">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5h14v15l-7-4-7 4z"/></svg>
+          <span class="plan-btn-text">我的行程</span>
+          <span class="plan-count" id="planCount" aria-hidden="true">0</span>
+        </button>
+
+        <button class="icon-btn music-btn" id="musicBtn" type="button" aria-label="播放背景音乐" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+        </button>
+
+        <div class="auth-area" id="authArea">
+          <button class="btn btn-ghost auth-btn" id="authBtn" type="button">登录 / 注册</button>
+          <div class="user-box" id="userBox" hidden>
+            <span class="user-greet" id="userGreet"></span>
+            <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">退出</button>
+          </div>
+        </div>
+
+        <button class="icon-btn nav-toggle" id="navToggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobileNav">
+          <span class="nav-toggle-lines" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 移动端导航抽屉 -->
+  <div class="nav-scrim" id="navScrim" hidden></div>
+  <aside class="mobile-nav" id="mobileNav" aria-label="移动端导航" hidden>
+    <div class="mobile-nav-head">
+      <span class="brand-seal" aria-hidden="true">岭</span>
+      <span class="brand-name">壮美岭南</span>
+      <button class="icon-btn" id="mobileNavClose" type="button" aria-label="关闭导航菜单">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav-links" aria-label="移动端主导航">
+      <a href="#home" data-mnav="home"><span>01</span>首页</a>
+      <a href="#explore" data-mnav="explore"><span>02</span>探索</a>
+      <a href="#map" data-mnav="map"><span>03</span>岭南地图</a>
+      <a href="#scenic" data-mnav="scenic"><span>04</span>特色风景</a>
+      <a href="#culture" data-mnav="culture"><span>05</span>民俗文化</a>
+      <a href="#food" data-mnav="food"><span>06</span>舌尖岭南</a>
+      <a href="#products" data-mnav="products"><span>07</span>甜美物产</a>
+      <a href="#quiz" data-mnav="quiz"><span>08</span>岭南人格测试</a>
+    </nav>
+    <div class="mobile-nav-foot">
+      <button class="btn btn-line" type="button" data-mobile-action="search">搜索风物</button>
+      <button class="btn btn-line" type="button" data-mobile-action="plan">我的行程 <span id="planCountMobile">0</span></button>
+      <button class="btn btn-line" type="button" data-mobile-action="auth" id="mobileAuthBtn">登录 / 注册</button>
+    </div>
+  </aside>
+
+  <main id="main">
+    <!-- ================= Hero ================= -->
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <div class="hero-media">
+        <img src="assets/img/hero.webp" alt="漓江山水，晨雾中的喀斯特峰林与江面竹筏" fetchpriority="high" decoding="async" data-hero>
+      </div>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-mist hero-mist-a" aria-hidden="true"></div>
+      <div class="hero-mist hero-mist-b" aria-hidden="true"></div>
+      <div class="hero-grain" aria-hidden="true"></div>
+      <canvas class="hero-particles" id="fxParticles" aria-hidden="true"></canvas>
+
+      <div class="hero-side fx-fade-in" style="--fx-d:1.02" aria-hidden="true">
+        <span class="hero-side-line"></span>
+        <span class="hero-side-text">山水为韵 · 岭南为章</span>
+      </div>
+
+      <div class="hero-content container">
+        <p class="eyebrow hero-eyebrow fx-hero-rise" style="--fx-d:.60" data-site="tagline">山水为韵 · 岭南为章</p>
+        <h1 class="hero-title fx-hero-rise" id="heroTitle" style="--fx-d:.70">
+          <span class="hero-title-main" id="heroTitleMain">壮美岭南</span>
+          <span class="hero-title-tail" id="heroTitleTail">南方风物</span>
+        </h1>
+        <p class="hero-sub fx-hero-rise" style="--fx-d:.84" data-site="subtitle">从桂林烟雨到南岭云海，从一碗粉到一座城</p>
+        <p class="hero-ext fx-hero-rise" style="--fx-d:.94" data-site="extended">桂粤湘黔滇琼闽赣鄂渝川 · 一图尽览南方风物</p>
+
+        <div class="hero-actions fx-hero-rise" style="--fx-d:1.04">
+          <a class="btn btn-gold" href="#explore">
+            探索岭南
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </a>
+          <a class="btn btn-line" href="#map">
+            打开岭南地图
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <div class="hero-stats container fx-hero-rise" style="--fx-d:1.16" role="list" aria-label="数据概览">
+        <div class="hero-stat" role="listitem"><strong id="statProvinces">13</strong><span>省区</span></div>
+        <div class="hero-stat" role="listitem"><strong id="statSpots">38</strong><span>目的地</span></div>
+        <div class="hero-stat" role="listitem"><strong id="statRoutes">7</strong><span>条主题路线</span></div>
+        <div class="hero-stat" role="listitem"><strong id="statTreasures">16</strong><span>项风物</span></div>
+        <a class="hero-scroll" href="#explore" aria-label="向下滚动到探索">
+          <span>向下</span><i aria-hidden="true"></i>
+        </a>
+      </div>
+    </section>
+
+    <!-- ================= Explore 轮播 ================= -->
+    <section class="section explore-section" id="explore" aria-labelledby="exploreTitle">
+      <span class="fx-ghost" aria-hidden="true">LINGNAN</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>循迹岭南</p>
+          <div class="section-head-row">
+            <h2 id="exploreTitle">五重风物 · 一卷展开</h2>
+            <p class="section-lead">从峰林江面到歌圩鼓楼，从一碗粉到一枚果。拖动卡片，或按左右方向键翻看。</p>
+          </div>
+        </header>
+
+        <div class="carousel reveal" id="carousel">
+          <div class="carousel-stage" id="carouselStage" tabindex="0" role="region" aria-roledescription="轮播" aria-label="岭南五重风物卡片，可拖拽或使用左右方向键切换">
+            <a class="car-card" href="#scenic" data-index="0" draggable="false" aria-label="山水风景：进入特色风景">
+              <span class="car-media"><img src="assets/img/lijiang.webp" alt="漓江峰林与江面" loading="lazy" decoding="async"></span>
+              <span class="car-shade" aria-hidden="true"></span>
+              <span class="car-num" aria-hidden="true">01</span>
+              <span class="car-body">
+                <span class="car-kicker">Landscapes</span>
+                <span class="car-title">山水风景</span>
+                <span class="car-desc">漓江百里画廊、龙脊金色梯田、德天跨国瀑布与北部湾的碧海银沙。</span>
+                <span class="car-cta">进入风景 <i aria-hidden="true">→</i></span>
+              </span>
+            </a>
+            <a class="car-card" href="#culture" data-index="1" draggable="false" aria-label="民俗非遗：进入民俗文化">
+              <span class="car-media"><img src="assets/img/sanyuesan.webp" alt="三月三歌圩上的民族盛装" loading="lazy" decoding="async"></span>
+              <span class="car-shade" aria-hidden="true"></span>
+              <span class="car-num" aria-hidden="true">02</span>
+              <span class="car-body">
+                <span class="car-kicker">Heritage</span>
+                <span class="car-title">民俗非遗</span>
+                <span class="car-desc">三月三歌圩对唱、壮锦经纬、铜鼓回响，还有程阳风雨桥上的千年榫卯。</span>
+                <span class="car-cta">进入民俗 <i aria-hidden="true">→</i></span>
+              </span>
+            </a>
+            <a class="car-card" href="#food" data-index="2" draggable="false" aria-label="特色美食：进入舌尖岭南">
+              <span class="car-media"><img src="assets/img/luosifen.webp" alt="一碗热气腾腾的柳州螺蛳粉" loading="lazy" decoding="async"></span>
+              <span class="car-shade" aria-hidden="true"></span>
+              <span class="car-num" aria-hidden="true">03</span>
+              <span class="car-body">
+                <span class="car-kicker">Flavors</span>
+                <span class="car-title">特色美食</span>
+                <span class="car-desc">酸笋与红油的螺蛳粉、清汤锅烧的桂林米粉、一盅两件的广式早茶。</span>
+                <span class="car-cta">进入美食 <i aria-hidden="true">→</i></span>
+              </span>
+            </a>
+            <a class="car-card" href="#products" data-index="3" draggable="false" aria-label="甜美物产：进入应季物产">
+              <span class="car-media"><img src="assets/img/lizhi.webp" alt="新鲜荔枝" loading="lazy" decoding="async"></span>
+              <span class="car-shade" aria-hidden="true"></span>
+              <span class="car-num" aria-hidden="true">04</span>
+              <span class="car-body">
+                <span class="car-kicker">Harvest</span>
+                <span class="car-title">甜美物产</span>
+                <span class="car-desc">灵山荔枝、百色芒果、崇左甘蔗与横州茉莉，跟着十二个月吃遍岭南。</span>
+                <span class="car-cta">进入物产 <i aria-hidden="true">→</i></span>
+              </span>
+            </a>
+            <a class="car-card" href="#map" data-index="4" draggable="false" aria-label="岭南周边：打开岭南地图">
+              <span class="car-media"><img src="assets/img/canton.webp" alt="广州塔与珠江夜色" loading="lazy" decoding="async"></span>
+              <span class="car-shade" aria-hidden="true"></span>
+              <span class="car-num" aria-hidden="true">05</span>
+              <span class="car-body">
+                <span class="car-kicker">Around</span>
+                <span class="car-title">岭南周边</span>
+                <span class="car-desc">广东早茶与丹霞、湖南张家界与凤凰、贵州苗寨、云南梯田、海南椰风，再到闽赣鄂渝川的山海烟火。</span>
+                <span class="car-cta">打开地图 <i aria-hidden="true">→</i></span>
+              </span>
+            </a>
+          </div>
+
+          <button class="car-arrow car-prev" id="carouselPrev" type="button" aria-label="上一张">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button class="car-arrow car-next" id="carouselNext" type="button" aria-label="下一张">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+
+          <div class="carousel-foot">
+            <div class="carousel-dots" id="carouselDots" role="tablist" aria-label="轮播分页"></div>
+            <p class="carousel-tip">按住拖动 · 左右方向键切换 · 悬停暂停</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FX：金句丝带（纯 CSS 无缝滚动） ================= -->
+    <div class="fx-ribbon" aria-hidden="true">
+      <div class="fx-ribbon-track">
+        <span class="fx-ribbon-group">
+          <b>桂林山水</b><i></i><b>北海银滩</b><i></i><b>张家界</b><i></i><b>凤凰古城</b><i></i><b>荔波小七孔</b><i></i><b>元阳梯田</b><i></i><b>大理洱海</b><i></i><b>广州早茶</b><i></i><b>三亚亚龙湾</b><i></i><b>德天瀑布</b><i></i><b>龙脊梯田</b><i></i><b>西江千户苗寨</b><i></i><b>丹霞山</b><i></i><b>开平碉楼</b><i></i>
+        </span>
+        <span class="fx-ribbon-group">
+          <b>桂林山水</b><i></i><b>北海银滩</b><i></i><b>张家界</b><i></i><b>凤凰古城</b><i></i><b>荔波小七孔</b><i></i><b>元阳梯田</b><i></i><b>大理洱海</b><i></i><b>广州早茶</b><i></i><b>三亚亚龙湾</b><i></i><b>德天瀑布</b><i></i><b>龙脊梯田</b><i></i><b>西江千户苗寨</b><i></i><b>丹霞山</b><i></i><b>开平碉楼</b><i></i>
+        </span>
+      </div>
+    </div>
+
+    <!-- ================= FX：金线水墨波浪分隔 ================= -->
+    <div class="fx-wave" aria-hidden="true">
+      <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
+        <path class="fx-wave-fill-2" d="M0,58 C160,26 320,84 480,58 C640,32 800,86 960,60 C1120,34 1280,76 1440,46 L1440,90 L0,90 Z"/>
+        <path class="fx-wave-fill" d="M0,66 C180,40 340,88 520,64 C700,40 860,90 1040,66 C1200,44 1320,72 1440,56 L1440,90 L0,90 Z"/>
+        <path class="fx-wave-line" d="M0,66 C180,40 340,88 520,64 C700,40 860,90 1040,66 C1200,44 1320,72 1440,56"/>
+        <path class="fx-wave-line-2" d="M0,58 C160,26 320,84 480,58 C640,32 800,86 960,60 C1120,34 1280,76 1440,46"/>
+      </svg>
+    </div>
+
+    <!-- ================= Map 核心交互地图 ================= -->
+    <section class="section map-section" id="map" aria-labelledby="mapTitle">
+      <span class="fx-ghost fx-ghost--cn" aria-hidden="true">山水</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>核心交互地图</p>
+          <div class="section-head-row">
+            <h2 id="mapTitle">一图尽览 · 岭南山海</h2>
+            <p class="section-lead">点击省区筛选目的地，切换主题路线查看串联动线；光点可点开风物详情，地图可缩放与拖动。</p>
+          </div>
+        </header>
+
+        <div class="map-layout">
+          <div class="map-main reveal">
+            <div class="map-topbar">
+              <div class="chips" id="spotFilters" role="group" aria-label="按主题筛选目的地"></div>
+              <p class="map-count" id="mapCount" aria-live="polite"></p>
+            </div>
+
+            <div class="map-panel" id="mapPanel">
+              <div class="map-tools" role="group" aria-label="地图缩放与平移">
+                <button type="button" id="mapZoomIn" aria-label="放大地图" title="放大">+</button>
+                <button type="button" id="mapZoomOut" aria-label="缩小地图" title="缩小">−</button>
+                <button type="button" id="mapReset" class="map-tool-reset" aria-label="重置地图视图" title="重置">↺</button>
+              </div>
+
+              <svg id="mapSvg" viewBox="0 0 1000 781.2" role="img" aria-label="岭南及南方省区示意地图，覆盖广西、广东、湖南、贵州、云南、海南、福建、江西、湖北、重庆、四川、香港、澳门">
+                <g id="mapProvinces"></g>
+                <g id="mapSpots"></g>
+                <g id="mapRoutes"></g>
+              </svg>
+
+              <div class="map-tip" id="mapTooltip" role="tooltip" hidden></div>
+
+              <div class="map-empty" id="mapEmpty" hidden>
+                <p class="map-empty-icon" aria-hidden="true">◇</p>
+                <p class="map-empty-title">此条件下暂无目的地</p>
+                <p class="map-empty-desc">换一个主题标签，或回到全部省区看看。</p>
+                <button class="btn btn-line btn-sm" type="button" id="mapEmptyReset">重置筛选</button>
+              </div>
+
+              <p class="map-hint">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s6.5-5.6 6.5-11a6.5 6.5 0 1 0-13 0C5.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>
+                点击任意光点，展开一段风物<span class="hint-drag"> · 按住空白处拖动平移</span>
+              </p>
+            </div>
+
+            <div class="map-legend" aria-label="图例">
+              <span class="legend-item"><i class="lg-focus" aria-hidden="true"></i>重点省区</span>
+              <span class="legend-item"><i class="lg-gx" aria-hidden="true"></i>广西 · 主场</span>
+              <span class="legend-item"><i class="lg-around" aria-hidden="true"></i>周边省区</span>
+              <span class="legend-item"><i class="lg-spot" aria-hidden="true"></i>目的地光点</span>
+              <span class="legend-item"><i class="lg-route" aria-hidden="true"></i>主题路线</span>
+            </div>
+          </div>
+
+          <aside class="map-side" aria-label="省区与路线面板">
+            <div class="side-card" id="mapProvinceCard" aria-live="polite"></div>
+            <div class="side-block">
+              <h3 class="side-title">主题路线 <em>Routes</em></h3>
+              <div class="route-list" id="mapRoutesList" role="group" aria-label="选择主题路线"></div>
+              <div class="route-card" id="mapRouteCard" hidden></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Scenic 特色风景 ================= -->
+    <section class="section scenic-section" id="scenic" aria-labelledby="scenicTitle">
+      <span class="fx-ghost" aria-hidden="true">SHANHAI</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>山水风景</p>
+          <div class="section-head-row">
+            <h2 id="scenicTitle">特色风景 · 山海之间</h2>
+            <p class="section-lead">峰林、梯田、瀑布、古镇与海岸线。按省区挑选下一段路程，点开卡片看详情与实用建议。</p>
+          </div>
+        </header>
+
+        <div class="scenic-bar reveal">
+          <div class="tabs" id="scenicTabs" role="tablist" aria-label="按省区筛选风景"></div>
+          <p class="scenic-count" id="scenicCount" aria-live="polite"></p>
+        </div>
+
+        <div class="scenic-grid" id="scenicGrid"></div>
+        <div class="empty-state" id="scenicEmpty" hidden>
+          <p class="empty-mark" aria-hidden="true">◇</p>
+          <p class="empty-title">该省区暂未收录风景</p>
+          <p class="empty-desc">试试切换到其他省区，或回到「全部」看看。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Culture 民俗文化 ================= -->
+    <section class="section culture-section" id="culture" aria-labelledby="cultureTitle">
+      <span class="fx-ghost fx-ghost--cn" aria-hidden="true">民俗</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>民俗文化</p>
+          <div class="section-head-row">
+            <h2 id="cultureTitle">歌圩鼓韵 · 匠心传承</h2>
+            <p class="section-lead">节庆与歌谣活在日常里，手艺与纹样藏在经纬间。</p>
+          </div>
+        </header>
+
+        <figure class="culture-band reveal">
+          <div class="culture-band-media">
+            <img src="assets/img/sanyuesan.webp" alt="三月三歌圩上身着民族盛装的人们" loading="lazy" decoding="async">
+          </div>
+          <figcaption class="culture-band-copy">
+            <p class="band-kicker">Field Notes · 民俗手记</p>
+            <blockquote>“山有山的歌，水有水的调；<br>一针一线，都是日子的纹样。”</blockquote>
+            <p class="band-note">岭南大地自古歌圩不歇：铜鼓声里有稻作记忆，壮锦经纬间藏着山河颜色，风雨桥的榫卯里立着村寨的巧思；再往东到珠江口，骑楼与早茶里又是另一番烟火。</p>
+          </figcaption>
+        </figure>
+
+        <div class="culture-group reveal">
+          <div class="group-head">
+            <h3>多彩民俗</h3>
+            <span class="group-en">Festivals &amp; Rituals</span>
+            <span class="group-line" aria-hidden="true"></span>
+          </div>
+          <div class="culture-grid" id="cultureMinyi"></div>
+        </div>
+
+        <div class="culture-group reveal">
+          <div class="group-head">
+            <h3>匠心传承</h3>
+            <span class="group-en">Craft &amp; Heritage</span>
+            <span class="group-line" aria-hidden="true"></span>
+          </div>
+          <div class="culture-grid" id="cultureGongyi"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= FX：金线水墨波浪分隔 ================= -->
+    <div class="fx-wave" aria-hidden="true">
+      <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
+        <path class="fx-wave-fill-2" d="M0,46 C180,72 360,26 540,52 C720,78 900,30 1080,56 C1240,78 1340,44 1440,58 L1440,90 L0,90 Z"/>
+        <path class="fx-wave-fill" d="M0,60 C200,84 380,40 560,64 C740,88 920,44 1100,68 C1260,88 1350,62 1440,66 L1440,90 L0,90 Z"/>
+        <path class="fx-wave-line" d="M0,60 C200,84 380,40 560,64 C740,88 920,44 1100,68 C1260,88 1350,62 1440,66"/>
+        <path class="fx-wave-line-2" d="M0,46 C180,72 360,26 540,52 C720,78 900,30 1080,56 C1240,78 1340,44 1440,58"/>
+      </svg>
+    </div>
+
+    <!-- ================= Food 舌尖岭南 ================= -->
+    <section class="section food-section" id="food" aria-labelledby="foodTitle">
+      <span class="fx-ghost" aria-hidden="true">FENGWEI</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>舌尖岭南</p>
+          <div class="section-head-row">
+            <h2 id="foodTitle">一碗粉，一座城</h2>
+            <p class="section-lead">酸、辣、鲜、甜各有脾气。点一张卡片，看它在味觉坐标上的位置；拿不定主意，就让签筒替你决定。</p>
+          </div>
+        </header>
+
+        <div class="food-grid" id="foodGrid"></div>
+
+        <div class="taste-wrap reveal">
+          <div class="taste-panel" id="tastePanel">
+            <div class="taste-head">
+              <div>
+                <p class="taste-kicker">Taste Coordinates · 味觉坐标</p>
+                <h3 class="taste-title" id="tasteName">点选一道美食</h3>
+                <p class="taste-sub" id="tasteSub">酸、辣、甜、鲜四个维度，数值越高风味越突出。</p>
+              </div>
+              <button class="btn btn-gold food-roll-btn" id="foodRollBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.1"/><circle cx="15" cy="15" r="1.1"/><circle cx="15" cy="9" r="1.1"/><circle cx="9" cy="15" r="1.1"/></svg>
+                今晚吃什么
+              </button>
+            </div>
+            <div class="taste-body">
+              <div class="taste-bars" id="tasteBars" aria-live="polite"></div>
+              <div class="taste-result" id="foodRollResult" aria-live="polite">
+                <p class="taste-result-kicker">签筒提示</p>
+                <p class="taste-result-text" id="foodRollText">按一下「今晚吃什么」，让岭南替你拿主意。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= Products 应季物产 ================= -->
+    <section class="section products-section" id="products" aria-labelledby="productsTitle">
+      <span class="fx-ghost" aria-hidden="true">SIJI</span>
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>甜美物产</p>
+          <div class="section-head-row">
+            <h2 id="productsTitle">四时风物 · 应季而食</h2>
+            <p class="section-lead">把一年十二个月摊开，看看哪一季的枝头与田垄最甜。悬停或点选月份，查看当季物产。</p>
+          </div>
+        </header>
+
+        <div class="season-block reveal" id="seasonBlock">
+          <div class="season-head">
+            <p class="season-caption" id="seasonCaption">当前时令 · 正在加载物产</p>
+            <p class="season-legend"><i aria-hidden="true"></i>当季月份</p>
+          </div>
+          <div class="season-bar" id="seasonBar" role="group" aria-label="十二个月季节条"></div>
+        </div>
+
+        <div class="product-grid" id="productGrid"></div>
+      </div>
+    </section>
+
+    <!-- ================= Quiz 岭南人格测试 ================= -->
+    <section class="section quiz-section" id="quiz" aria-labelledby="quizTitle">
+      <div class="container">
+        <header class="section-head reveal">
+          <p class="eyebrow"><span class="eyebrow-line" aria-hidden="true"></span>五题小测</p>
+          <div class="section-head-row">
+            <h2 id="quizTitle">测一测：你是哪种岭南人</h2>
+            <p class="section-lead">凭直觉选五个答案，看看山水、酸粉、歌圩还是海风更像你。</p>
+          </div>
+        </header>
+        <div class="quiz-card reveal" id="quizCard" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= FX：页脚上方金线波浪 ================= -->
+  <div class="fx-wave fx-wave--footer" aria-hidden="true">
+    <svg viewBox="0 0 1440 90" preserveAspectRatio="none" focusable="false">
+      <path class="fx-wave-fill-2" d="M0,54 C180,28 360,76 540,54 C720,32 900,80 1080,56 C1260,32 1350,58 1440,50 L1440,90 L0,90 Z"/>
+      <path class="fx-wave-fill" d="M0,64 C200,42 400,84 600,64 C800,44 1000,84 1200,64 C1300,54 1380,62 1440,58 L1440,90 L0,90 Z"/>
+      <path class="fx-wave-line" d="M0,64 C200,42 400,84 600,64 C800,44 1000,84 1200,64 C1300,54 1380,62 1440,58"/>
+      <path class="fx-wave-line-2" d="M0,54 C180,28 360,76 540,54 C720,32 900,80 1080,56 C1260,32 1350,58 1440,50"/>
+    </svg>
+  </div>
+
+  <!-- ================= 页脚 ================= -->
+  <footer class="site-footer" id="footer">
+    <div class="container footer-top">
+      <div class="footer-brand">
+        <a class="brand" href="#home" aria-label="壮美岭南 返回顶部">
+          <span class="brand-seal" aria-hidden="true">岭</span>
+          <span class="brand-text">
+            <span class="brand-name" data-site="brand">壮美岭南</span>
+            <span class="brand-en">LINGNAN ATLAS</span>
+          </span>
+        </a>
+        <p class="footer-slogan">山水为韵 · 岭南为章<br>桂粤湘黔滇琼闽赣鄂渝川 · 一图尽览南方风物</p>
+      </div>
+
+      <nav class="footer-col" aria-label="页脚快捷链接">
+        <h3>快捷入口</h3>
+        <a href="#map">岭南地图</a>
+        <a href="#scenic">特色风景</a>
+        <a href="#culture">民俗文化</a>
+        <a href="#food">舌尖岭南</a>
+        <a href="#products">甜美物产</a>
+        <a href="#quiz">岭南人格测试</a>
+      </nav>
+
+      <div class="footer-col">
+        <h3>关于本站</h3>
+        <p>纯静态文旅风物图鉴，所有内容均可离线浏览；行程、账号与最近搜索只保存在你的本机浏览器。</p>
+        <button class="btn btn-line btn-sm" id="creditsBtn" type="button">图片来源与致谢</button>
+      </div>
+    </div>
+
+    <div class="footer-bottom container">
+      <p>© 2027 壮美岭南 · 仅作文旅风物展示，地图边界仅作示意</p>
+      <div class="footer-bottom-tools">
+        <button class="foot-music-btn" id="footMusicBtn" type="button" aria-pressed="false">背景音乐 · 关</button>
+        <button class="foot-music-btn" id="footCreditsBtn" type="button">图片来源与致谢</button>
+      </div>
+      <p class="footer-meta">夜航墨绿 · 流金 · 宋韵</p>
+    </div>
+  </footer>
+
+  <!-- ================= 返回顶部 & 背景音乐 ================= -->
+  <button class="to-top" id="toTop" type="button" aria-label="返回顶部" hidden>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
+  </button>
+  <audio id="bgm" src="assets/audio/bgm.mp3" loop preload="none"></audio>
+
+  <!-- ================= 通用详情抽屉 ================= -->
+  <div class="overlay" id="detailOverlay" hidden></div>
+  <aside class="drawer detail-drawer" id="detailDrawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle" hidden>
+    <button class="drawer-close" id="detailClose" type="button" aria-label="关闭详情">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="drawer-body" id="detailBody"></div>
+  </aside>
+
+  <!-- ================= 行程抽屉 ================= -->
+  <div class="overlay" id="planOverlay" hidden></div>
+  <aside class="drawer plan-drawer" id="planDrawer" role="dialog" aria-modal="true" aria-labelledby="planTitle" hidden>
+    <div class="plan-head">
+      <div>
+        <p class="eyebrow">My Journey</p>
+        <h2 id="planTitle">我的行程 <span id="planDrawerCount">0</span></h2>
+      </div>
+      <button class="drawer-close" id="planClose" type="button" aria-label="关闭我的行程">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="plan-body">
+      <ol class="plan-list" id="planList"></ol>
+      <div class="plan-empty" id="planEmpty" hidden>
+        <p class="empty-mark" aria-hidden="true">◇</p>
+        <p class="empty-title">行程单还是空的</p>
+        <p class="empty-desc">在地图光点、风景卡片或路线卡上点「加入行程」，把想去的地方收进来。</p>
+        <a class="btn btn-line btn-sm" href="#map" id="planEmptyGo">去地图挑选</a>
+      </div>
+    </div>
+    <div class="plan-foot">
+      <button class="btn btn-gold" id="planPosterBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>
+        生成行程海报
+      </button>
+      <button class="btn btn-ghost-danger" id="planClearBtn" type="button">清空</button>
+    </div>
+  </aside>
+
+  <!-- ================= 搜索命令面板 ================= -->
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="搜索风物" hidden>
+    <div class="palette-backdrop" id="paletteBackdrop"></div>
+    <div class="palette-panel" role="combobox" aria-expanded="true" aria-haspopup="listbox" aria-owns="paletteResults">
+      <div class="palette-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>
+        <input id="paletteInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索景点、美食、民俗、物产、省区…" aria-label="搜索风物" aria-controls="paletteResults" aria-autocomplete="list">
+        <kbd class="palette-esc">Esc</kbd>
+        <button class="palette-close" id="paletteClose" type="button" aria-label="关闭搜索">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <div class="palette-chips" id="paletteChips" role="group" aria-label="按类型筛选"></div>
+      <div class="palette-results" id="paletteResults" role="listbox" aria-label="搜索结果"></div>
+      <div class="palette-empty" id="paletteEmpty" hidden>
+        <p class="empty-mark" aria-hidden="true">◇</p>
+        <p class="empty-title">没有找到相关风物</p>
+        <p class="empty-desc">换个关键词试试，比如「梯田」「螺蛳粉」「三月三」。</p>
+      </div>
+      <div class="palette-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>Enter</kbd> 打开</span>
+        <span><kbd>Esc</kbd> 关闭</span>
+        <span class="palette-status" id="paletteStatus" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 登录 / 注册 ================= -->
+  <div class="modal" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authTitle" hidden>
+    <div class="modal-backdrop" data-close="auth"></div>
+    <div class="modal-panel auth-panel">
+      <button class="modal-close" id="authClose" type="button" aria-label="关闭登录注册窗口">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="eyebrow">Membership</p>
+      <h2 id="authTitle">登录 · 壮美岭南</h2>
+      <p class="auth-note">演示功能，账号仅保存在本机浏览器，不会上传到任何服务器。</p>
+
+      <div class="auth-tabs" role="tablist" aria-label="登录或注册">
+        <button type="button" class="auth-tab is-active" id="tabLogin" role="tab" aria-selected="true" aria-controls="loginForm">登录</button>
+        <button type="button" class="auth-tab" id="tabRegister" role="tab" aria-selected="false" aria-controls="registerForm">注册</button>
+      </div>
+
+      <form class="auth-form" id="loginForm" novalidate aria-label="登录表单">
+        <div class="field">
+          <label for="loginUsername">用户名</label>
+          <input id="loginUsername" name="username" type="text" autocomplete="username" placeholder="5–20 位字母、数字或下划线">
+          <p class="field-error" id="loginUsernameErr" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="loginPassword">密码</label>
+          <div class="pw-wrap">
+            <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="6–30 位密码">
+            <button class="pw-toggle" type="button" data-pw-toggle="loginPassword" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+          <p class="field-error" id="loginPasswordErr" role="alert"></p>
+        </div>
+        <button class="btn btn-gold btn-block" type="submit">登录</button>
+      </form>
+
+      <form class="auth-form" id="registerForm" novalidate aria-label="注册表单" hidden>
+        <div class="field">
+          <label for="regUsername">用户名</label>
+          <input id="regUsername" name="username" type="text" autocomplete="username" placeholder="5–20 位字母、数字或下划线">
+          <p class="field-error" id="regUsernameErr" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="regEmail">邮箱</label>
+          <input id="regEmail" name="email" type="email" autocomplete="email" placeholder="name@example.com">
+          <p class="field-error" id="regEmailErr" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="regPassword">密码</label>
+          <div class="pw-wrap">
+            <input id="regPassword" name="password" type="password" autocomplete="new-password" placeholder="6–30 位密码">
+            <button class="pw-toggle" type="button" data-pw-toggle="regPassword" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+          <p class="field-error" id="regPasswordErr" role="alert"></p>
+        </div>
+        <div class="field">
+          <label for="regConfirm">确认密码</label>
+          <div class="pw-wrap">
+            <input id="regConfirm" name="confirm" type="password" autocomplete="new-password" placeholder="再输入一次密码">
+            <button class="pw-toggle" type="button" data-pw-toggle="regConfirm" aria-label="显示密码" aria-pressed="false">显示</button>
+          </div>
+          <p class="field-error" id="regConfirmErr" role="alert"></p>
+        </div>
+        <button class="btn btn-gold btn-block" type="submit">注册并登录</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 图片来源与致谢 ================= -->
+  <div class="modal" id="creditsModal" role="dialog" aria-modal="true" aria-labelledby="creditsTitle" hidden>
+    <div class="modal-backdrop" data-close="credits"></div>
+    <div class="modal-panel credits-panel">
+      <button class="modal-close" id="creditsClose" type="button" aria-label="关闭图片来源与致谢">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="eyebrow">Credits</p>
+      <h2 id="creditsTitle">图片来源与致谢</h2>
+      <p class="credits-lead">站内图片来自 Wikimedia Commons，遵循各自的知识共享许可；版权归原作者所有。</p>
+      <ol class="credits-list" id="creditsList"></ol>
+      <div class="credits-notes">
+        <p><span>地图边界</span>阿里云 DataV GeoAtlas，仅作示意，不作为行政区划依据。</p>
+        <p><span>背景音乐</span>HappyShrimp 2.0 生成。</p>
+        <p><span>文字内容</span>编辑整理自公开文旅资料，仅供出行参考；票价、开放时间请以景区当日公告为准。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= AI 小导游 ================= -->
+  <button class="chat-launcher" id="chatLauncher" type="button" aria-label="打开 AI 小导游" aria-expanded="false" aria-controls="chatPanel">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="9" cy="10" r="1"/><circle cx="12.5" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>
+    <span class="chat-launcher-text">小导游</span>
+  </button>
+
+  <section class="chat-panel" id="chatPanel" role="dialog" aria-label="AI 小导游" hidden>
+    <header class="chat-head">
+      <div class="chat-avatar" aria-hidden="true">桂</div>
+      <div class="chat-head-text">
+        <strong>AI 小导游</strong>
+        <span>离线规则问答 · 数据来自本站图鉴</span>
+      </div>
+      <button class="icon-btn" id="chatClose" type="button" aria-label="关闭 AI 小导游">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
+    <div class="chat-quick" id="chatQuick" aria-label="快捷问题"></div>
+    <form class="chat-form" id="chatForm">
+      <input id="chatInput" type="text" autocomplete="off" placeholder="问我：3 天怎么玩岭南？" aria-label="向小导游提问">
+      <button class="btn btn-gold btn-sm" type="submit">发送</button>
+    </form>
+  </section>
+
+  <!-- ================= Toast ================= -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <div class="noscript">本站需要启用 JavaScript 才能使用地图、行程与测试等交互功能，请在浏览器设置中开启后刷新。</div>
+  </noscript>
+</body>
+</html>
