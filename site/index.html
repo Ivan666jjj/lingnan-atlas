@@ -590,6 +590,10 @@
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 19h14"/></svg>
         生成行程海报
       </button>
+      <button class="btn btn-line" id="planGuideBtn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h9l3 3v13H6zM9 10h6M9 13h6M9 16h4"/></svg>
+        导出旅游攻略
+      </button>
       <button class="btn btn-ghost-danger" id="planClearBtn" type="button">清空</button>
     </div>
   </aside>
@@ -706,6 +710,39 @@
     </div>
   </div>
 
+  <!-- ================= 联网搜索设置 ================= -->
+  <div class="modal" id="searchModal" role="dialog" aria-modal="true" aria-labelledby="searchModalTitle" hidden>
+    <div class="modal-backdrop" data-close="search"></div>
+    <div class="modal-panel search-panel">
+      <button class="modal-close" id="searchModalClose" type="button" aria-label="关闭联网搜索设置">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+      <p class="eyebrow">Web Search</p>
+      <h2 id="searchModalTitle">联网搜索设置</h2>
+      <p class="auth-note">开启后，小导游会把你的问题发送给所选搜索服务，并在回答下方附上实时结果。API Key 只保存在本机浏览器里，不会写进本站代码或 GitHub 仓库。</p>
+      <div class="search-field">
+        <label for="searchProvider">搜索服务</label>
+        <select id="searchProvider">
+          <option value="bocha">博查 Bocha（中文网页搜索，推荐）</option>
+          <option value="tavily">Tavily（全球网页搜索）</option>
+          <option value="serper">Serper（Google 结果）</option>
+        </select>
+      </div>
+      <div class="search-field">
+        <label for="searchKey">API Key</label>
+        <input id="searchKey" type="password" autocomplete="off" spellcheck="false" placeholder="粘贴搜索服务的 API Key">
+        <p class="search-hint" id="searchKeyHint">Key 只保存在当前浏览器；公开站点无法替所有访客保管 Key。</p>
+      </div>
+      <p class="search-help">获取 Key：open.bochaai.com · tavily.com · serper.dev</p>
+      <p class="search-status" id="searchStatus" role="status"></p>
+      <div class="search-actions">
+        <button class="btn btn-gold" id="searchSaveBtn" type="button">保存并开启</button>
+        <button class="btn btn-line" id="searchTestBtn" type="button">测试连接</button>
+        <button class="btn btn-ghost-danger" id="searchClearBtn" type="button">清除 Key</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ================= AI 小导游 ================= -->
   <button class="chat-launcher" id="chatLauncher" type="button" aria-label="打开 AI 小导游" aria-expanded="false" aria-controls="chatPanel">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="9" cy="10" r="1"/><circle cx="12.5" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>
@@ -717,12 +754,21 @@
       <div class="chat-avatar" aria-hidden="true">桂</div>
       <div class="chat-head-text">
         <strong>AI 小导游</strong>
-        <span>离线规则问答 · 数据来自本站图鉴</span>
+        <span>规则问答 + 可选联网搜索 · 数据来自本站图鉴</span>
       </div>
       <button class="icon-btn" id="chatClose" type="button" aria-label="关闭 AI 小导游">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
       </button>
     </header>
+    <div class="chat-webbar" id="chatWebBar">
+      <button class="chat-web-toggle" id="chatWebToggle" type="button" aria-pressed="false" title="开启或关闭联网搜索">
+        <span class="web-dot" aria-hidden="true"></span>
+        <span>联网搜索</span>
+        <span class="web-state" id="chatWebState">关</span>
+      </button>
+      <span class="chat-web-provider" id="chatWebProvider">博查 Bocha · 需 Key</span>
+      <button class="chat-web-cfg" id="chatSearchCfgBtn" type="button">设置 Key</button>
+    </div>
     <div class="chat-messages" id="chatMessages" role="log" aria-live="polite"></div>
     <div class="chat-quick" id="chatQuick" aria-label="快捷问题"></div>
     <form class="chat-form" id="chatForm">

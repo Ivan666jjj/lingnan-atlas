@@ -2003,7 +2003,7 @@
     if (mapApi && typeof mapApi.refreshRouteCard === 'function') mapApi.refreshRouteCard();
   }
   function renderPlanList() {
-    var list = $('#planList'), empty = $('#planEmpty'), posterBtn = $('#planPosterBtn'), clearBtn = $('#planClearBtn'), countEl = $('#planDrawerCount');
+    var list = $('#planList'), empty = $('#planEmpty'), posterBtn = $('#planPosterBtn'), guideBtn = $('#planGuideBtn'), clearBtn = $('#planClearBtn'), countEl = $('#planDrawerCount');
     if (!list) return;
     var items = state.plan.map(resolvePlanItem).filter(Boolean);
     clear(list);
@@ -2012,12 +2012,14 @@
       list.hidden = true;
       if (empty) empty.hidden = false;
       if (posterBtn) posterBtn.disabled = true;
+      if (guideBtn) guideBtn.disabled = true;
       if (clearBtn) { clearBtn.disabled = true; clearBtn.textContent = '清空'; clearArmed = false; }
       return;
     }
     list.hidden = false;
     if (empty) empty.hidden = true;
     if (posterBtn) posterBtn.disabled = false;
+    if (guideBtn) guideBtn.disabled = false;
     if (clearBtn) clearBtn.disabled = false;
     items.forEach(function (it, i) {
       var glyph = it.name.charAt(0) || '行';
@@ -2065,6 +2067,11 @@
       if (!items.length) { toast('行程为空，先收藏几个目的地吧', 'error'); return; }
       downloadCanvas(drawPlanPoster(items), '壮美岭南-我的行程.png');
     });
+    var guideBtn = $('#planGuideBtn');
+    if (guideBtn) guideBtn.addEventListener('click', function () {
+      if (!state.plan.length) { toast('行程为空，先收藏几个目的地吧', 'error'); return; }
+      exportTravelGuide({});
+    });
     var clearBtn = $('#planClearBtn');
     if (clearBtn) clearBtn.addEventListener('click', function () {
       if (!state.plan.length) { toast('行程本来就是空的'); return; }
@@ -2078,6 +2085,241 @@
       state.plan = []; savePlan(); updatePlanUI(); toast('行程已清空');
     });
     updatePlanUI();
+  }
+
+
+  /* ------------------------------ 一键导出旅游攻略（HTML，可打印 / 另存为 PDF） ------------------------------ */
+  var GUIDE_BASE = 'https://lingnan-atlas.pages.dev/';
+  function guideEsc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function guideAbs(p) {
+    if (!p) return '';
+    if (/^https?:\/\//i.test(p)) return p;
+    return GUIDE_BASE + String(p).replace(/^\/+/, '');
+  }
+  function collectGuideData(opts) {
+    opts = opts || {};
+    var srcs = Array.isArray(opts.sources) ? opts.sources : [];
+    var spots = [], route = null, foods = [], culture = [], products = [];
+    srcs.forEach(function (s) {
+      if (!s) return;
+      if (s.type === 'route') { var r = DATA.routes.filter(function (x) { return x.id === s.id; })[0]; if (r && !route) route = r; }
+      if (s.type === 'spot') { var sp = byId.spot.get(s.id); if (sp && spots.indexOf(sp) === -1) spots.push(sp); }
+      if (s.type === 'food') { var f = byId.food.get(s.id); if (f && foods.indexOf(f) === -1) foods.push(f); }
+      if (s.type === 'culture') { var c = byId.culture.get(s.id); if (c && culture.indexOf(c) === -1) culture.push(c); }
+      if (s.type === 'product') { var pr = byId.product.get(s.id); if (pr && products.indexOf(pr) === -1) products.push(pr); }
+    });
+    if (route) {
+      (route.stops || []).forEach(function (id) {
+        var sp = byId.spot.get(id);
+        if (sp && spots.indexOf(sp) === -1) spots.push(sp);
+      });
+    }
+    if (!srcs.length) {
+      state.plan.map(resolvePlanItem).filter(Boolean).forEach(function (it) {
+        if (it.type === 'spot') { if (spots.indexOf(it.item) === -1) spots.push(it.item); }
+        else if (it.type === 'food') { if (foods.indexOf(it.item) === -1) foods.push(it.item); }
+        else if (it.type === 'culture') { if (culture.indexOf(it.item) === -1) culture.push(it.item); }
+        else if (it.type === 'product') { if (products.indexOf(it.item) === -1) products.push(it.item); }
+      });
+    }
+    if (!spots.length && !route) return null;
+    var provs = {}, cities = {};
+    spots.forEach(function (sp) { if (sp.province) provs[sp.province] = 1; if (sp.city) cities[sp.city] = 1; });
+    function pick(list, existing, max) {
+      var out = existing.slice();
+      list.forEach(function (x) {
+        if (out.length >= max) return;
+        if ((provs[x.province] || cities[x.city]) && out.indexOf(x) === -1) out.push(x);
+      });
+      list.forEach(function (x) { if (out.length < Math.min(3, max) && out.indexOf(x) === -1) out.push(x); });
+      return out.slice(0, max);
+    }
+    foods = pick(DATA.foods, foods, 5);
+    culture = pick(DATA.culture, culture, 4);
+    products = pick(DATA.products, products, 4);
+    var days = [], totalDays = 0, i;
+    if (route) {
+      totalDays = Math.max(1, parseInt(route.days, 10) || spots.length || 1);
+      var n = spots.length || 1;
+      for (i = 0; i < spots.length; i++) {
+        var st = Math.floor(i * totalDays / n) + 1;
+        var en = Math.floor((i + 1) * totalDays / n);
+        if (en < st) en = st;
+        days.push({ start: st, end: en, spot: spots[i] });
+      }
+    } else {
+      spots.forEach(function (sp) {
+        var d = Math.max(1, parseInt(sp.days, 10) || 1);
+        days.push({ start: totalDays + 1, end: totalDays + d, spot: sp });
+        totalDays += d;
+      });
+    }
+    var provNames = [];
+    spots.forEach(function (sp) { if (sp.province && provNames.indexOf(sp.province) === -1) provNames.push(sp.province); });
+    return { spots: spots, route: route, days: days, totalDays: totalDays, foods: foods, culture: culture, products: products, provinces: provNames, date: new Date() };
+  }
+  function buildGuideHtml(g) {
+    var d = g.date;
+    var dateStr = d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+    var title = g.route ? (g.route.name + ' · 壮美岭南旅行攻略') : '壮美岭南 · 我的岭南旅行攻略';
+    var sub = g.route ? (g.route.desc || '') : '按你收藏的目的地，一天一处，慢慢走。';
+    var css = [
+      '*{box-sizing:border-box}',
+      'html{-webkit-print-color-adjust:exact;print-color-adjust:exact}',
+      'body{margin:0;background:#ece7dc;color:#1e2a24;font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.85;font-size:15px}',
+      '.sheet{max-width:880px;margin:26px auto;background:#fffdf8;box-shadow:0 20px 56px rgba(20,30,25,.14)}',
+      '.print-btn{position:fixed;right:22px;top:22px;z-index:9;padding:11px 20px;border:1px solid #b89352;border-radius:999px;background:#0d1f19;color:#f0d49a;font-size:14px;letter-spacing:.08em;cursor:pointer}',
+      '.cover{background:linear-gradient(145deg,#0b1a15,#132a21);color:#f6f1e6;padding:52px 56px 44px;border-bottom:4px solid #c8a35e}',
+      '.cover-top{display:flex;align-items:center;gap:16px;margin-bottom:34px}',
+      '.seal{width:56px;height:56px;border:2px solid #e4c07a;display:flex;align-items:center;justify-content:center;color:#e4c07a;font-family:"Songti SC","STSong",serif;font-size:28px;font-weight:700;border-radius:4px}',
+      '.brand{font-family:"Songti SC","STSong",serif;font-size:22px;letter-spacing:.18em;color:#f6f1e6}',
+      '.brand-en{font-size:11px;letter-spacing:.28em;color:#8fa296;margin-top:2px}',
+      '.cover h1{font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;font-size:46px;line-height:1.25;letter-spacing:.06em;color:#f0d49a;margin:0 0 14px;font-weight:700}',
+      '.cover .sub{font-size:15px;color:rgba(246,241,230,.82);margin:0 0 28px;max-width:640px}',
+      '.chips{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 30px}',
+      '.chip{padding:6px 14px;border:1px solid rgba(228,192,122,.45);border-radius:999px;color:#f0d49a;font-size:12.5px;letter-spacing:.04em}',
+      '.cover-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;color:#9fb0a3;letter-spacing:.06em}',
+      '.body{padding:42px 56px 50px}',
+      '.sec{margin:0 0 36px}',
+      '.sec-kicker{font-size:11px;letter-spacing:.26em;color:#a17f43;margin:0 0 5px}',
+      '.sec h2{font-family:"Songti SC","STSong",serif;font-size:26px;letter-spacing:.08em;margin:0 0 6px;color:#17251f;font-weight:700}',
+      '.sec-rule{height:1px;background:linear-gradient(90deg,#c8a35e,transparent);margin-bottom:18px}',
+      '.overview{color:#44564b;font-size:14px;margin:0 0 14px}',
+      '.day{display:flex;gap:18px;padding:16px 0;border-top:1px dashed #d8cfba}',
+      '.day:last-child{border-bottom:1px dashed #d8cfba}',
+      '.day-no{flex:none;width:86px;font-family:"Songti SC","STSong",serif;color:#9a7538;font-size:18px;font-weight:700;letter-spacing:.02em;padding-top:2px}',
+      '.day-main{flex:1;min-width:0}',
+      '.day-name{font-family:"Songti SC","STSong",serif;font-size:20px;color:#17251f;font-weight:700;letter-spacing:.04em}',
+      '.day-sub{font-size:12.5px;color:#8a743f;margin:2px 0 4px;letter-spacing:.04em}',
+      '.day-desc{font-size:13.5px;color:#44564b;margin:0}',
+      '.spot{display:flex;gap:22px;padding:22px 0;border-top:1px solid #e6dfce}',
+      '.spot:first-of-type{border-top:none}',
+      '.spot-img{flex:none;width:240px;height:158px;border-radius:10px;overflow:hidden;background:#e7e0d0}',
+      '.spot-img img{width:100%;height:100%;object-fit:cover;display:block}',
+      '.spot-main{flex:1;min-width:0}',
+      '.spot-tag{display:inline-block;padding:2px 9px;border:1px solid #d2bf98;border-radius:999px;font-size:11px;color:#8a6a2f;margin-right:6px}',
+      '.spot h3{font-family:"Songti SC","STSong",serif;font-size:22px;margin:6px 0 2px;color:#17251f;letter-spacing:.04em}',
+      '.spot .sub{font-size:13px;color:#8a743f;margin:0 0 7px}',
+      '.spot p{margin:0 0 7px;font-size:13.5px;color:#44564b}',
+      '.tip{margin:7px 0 0;padding:8px 11px;border-left:3px solid #c8a35e;background:#f7f1e4;font-size:12.5px;color:#5a4b34}',
+      '.mini-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+      '.mini{display:flex;gap:10px;border:1px solid #e6dfce;border-radius:8px;padding:10px;background:#fdfaf3}',
+      '.mini img{flex:none;width:74px;height:58px;object-fit:cover;border-radius:5px;background:#e7e0d0}',
+      '.mini b{display:block;font-family:"Songti SC","STSong",serif;font-size:15px;color:#17251f}',
+      '.mini small{display:block;font-size:11px;color:#8a6a2f}',
+      '.mini span{display:block;font-size:11.5px;color:#55665a;line-height:1.55;margin-top:2px}',
+      '.tips-box{padding:16px 18px;border:1px solid #e0d5bd;border-radius:8px;background:#fbf7ec;font-size:13px;color:#4d5a50}',
+      '.tips-box li{margin:4px 0}',
+      '.footer{padding:22px 56px;border-top:1px solid #e6dfce;color:#8a8a7c;font-size:11.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}',
+      '.footer a{color:#8a6a2f;text-decoration:none}',
+      '@media(max-width:680px){.cover{padding:34px 24px 30px}.cover h1{font-size:32px}.body{padding:28px 22px 34px}.spot{flex-direction:column}.spot-img{width:100%;height:190px}.mini-grid{grid-template-columns:1fr}.footer{padding:18px 22px}.print-btn{display:none}}',
+      '@media print{body{background:#fff}.sheet{max-width:none;margin:0;box-shadow:none}.print-btn{display:none}.spot,.day,.mini{break-inside:avoid}.body{padding:26px 30px 22px}.cover{padding:34px 30px 28px}}'
+    ].join('\n');
+
+    var h = [];
+    h.push('<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>' + guideEsc(title) + '</title><style>' + css + '</style></head><body>');
+    h.push('<button class="print-btn" type="button" onclick="window.print()">打印 / 另存为 PDF</button>');
+    h.push('<div class="sheet">');
+    h.push('<header class="cover">');
+    h.push('<div class="cover-top"><div class="seal">岭</div><div><div class="brand">壮美岭南</div><div class="brand-en">LINGNAN ATLAS · TRAVEL GUIDE</div></div></div>');
+    h.push('<h1>' + guideEsc(title) + '</h1>');
+    if (sub) h.push('<p class="sub">' + guideEsc(sub) + '</p>');
+    h.push('<div class="chips"><span class="chip">' + g.totalDays + ' 天行程</span><span class="chip">' + g.spots.length + ' 处目的地</span><span class="chip">' + guideEsc(g.provinces.join(' · ')) + '</span><span class="chip">' + g.foods.length + ' 味推荐</span></div>');
+    h.push('<div class="cover-meta"><span>生成于 ' + dateStr + ' · 仅供出行参考，开放时间 / 票价以景区当日公告为准</span><a href="' + GUIDE_BASE + '" style="color:#f0d49a;text-decoration:none">lingnan-atlas.pages.dev</a></div>');
+    h.push('</header><div class="body">');
+
+    // 1) 行程速览
+    h.push('<section class="sec"><p class="sec-kicker">ITINERARY</p><h2>行程速览</h2><div class="sec-rule"></div>');
+    if (g.route) h.push('<p class="overview">主题路线「' + guideEsc(g.route.name) + '」，全程约 ' + g.totalDays + ' 天、' + g.spots.length + ' 站' + (g.route.est ? '，参考预算 ' + guideEsc(g.route.est) : '') + '。</p>');
+    else h.push('<p class="overview">按你收藏的目的地串联，共 ' + g.totalDays + ' 天、' + g.spots.length + ' 处，节奏不赶、一天一处。</p>');
+    g.days.forEach(function (row) {
+      var sp = row.spot;
+      var dayLabel = row.start === row.end ? ('Day ' + row.start) : ('Day ' + row.start + '–' + row.end);
+      h.push('<div class="day"><div class="day-no">' + dayLabel + '</div><div class="day-main"><div class="day-name">' + guideEsc(sp.name) + '</div><div class="day-sub">' + guideEsc([sp.province, sp.city, (sp.tags || []).join(' / ')].filter(Boolean).join(' · ')) + (sp.best ? ' ｜ 最佳 ' + guideEsc(sp.best) : '') + '</div><p class="day-desc">' + guideEsc(sp.subtitle || '') + '</p></div></div>');
+    });
+    h.push('</section>');
+
+    // 2) 目的地详情
+    h.push('<section class="sec"><p class="sec-kicker">DESTINATIONS</p><h2>目的地详情</h2><div class="sec-rule"></div>');
+    g.spots.forEach(function (sp) {
+      h.push('<article class="spot">');
+      if (sp.img) h.push('<div class="spot-img"><img src="' + guideEsc(guideAbs(sp.img)) + '" alt="' + guideEsc(sp.name) + '"></div>');
+      h.push('<div class="spot-main">');
+      h.push('<div>' + (sp.tags || []).map(function (t) { return '<span class="spot-tag">' + guideEsc(t) + '</span>'; }).join('') + '</div>');
+      h.push('<h3>' + guideEsc(sp.name) + '</h3>');
+      if (sp.subtitle) h.push('<p class="sub">' + guideEsc(sp.subtitle) + '</p>');
+      if (sp.desc) h.push('<p>' + guideEsc(sp.desc) + '</p>');
+      h.push('<p style="font-size:12.5px;color:#6b7a6f">建议时长：' + guideEsc(sp.duration || '半日') + (sp.best ? '　最佳时节：' + guideEsc(sp.best) : '') + (sp.rating ? '　口碑：' + guideEsc(sp.rating) + ' / 5' : '') + '</p>');
+      if (sp.tips) h.push('<div class="tip">实用建议：' + guideEsc(sp.tips) + '</div>');
+      h.push('</div></article>');
+    });
+    h.push('</section>');
+
+    // 3) 美食
+    if (g.foods.length) {
+      h.push('<section class="sec"><p class="sec-kicker">TASTE</p><h2>沿途美食</h2><div class="sec-rule"></div><div class="mini-grid">');
+      g.foods.forEach(function (f) {
+        h.push('<div class="mini">' + (f.img ? '<img src="' + guideEsc(guideAbs(f.img)) + '" alt="' + guideEsc(f.name) + '">' : '') + '<div><b>' + guideEsc(f.name) + '</b><small>' + guideEsc([f.city || f.province, f.flavor, f.price].filter(Boolean).join(' · ')) + '</small><span>' + guideEsc(f.desc || '') + '</span></div></div>');
+      });
+      h.push('</div></section>');
+    }
+    // 4) 民俗与物产
+    if (g.culture.length || g.products.length) {
+      h.push('<section class="sec"><p class="sec-kicker">CULTURE & TREASURES</p><h2>民俗与物产</h2><div class="sec-rule"></div><div class="mini-grid">');
+      g.culture.forEach(function (c) {
+        h.push('<div class="mini">' + (c.img ? '<img src="' + guideEsc(guideAbs(c.img)) + '" alt="' + guideEsc(c.name) + '">' : '') + '<div><b>' + guideEsc(c.name) + '</b><small>' + guideEsc([c.category, c.province, c.badge].filter(Boolean).join(' · ')) + '</small><span>' + guideEsc(c.desc || '') + '</span></div></div>');
+      });
+      g.products.forEach(function (p) {
+        h.push('<div class="mini">' + (p.img ? '<img src="' + guideEsc(guideAbs(p.img)) + '" alt="' + guideEsc(p.name) + '">' : '') + '<div><b>' + guideEsc(p.name) + '</b><small>' + guideEsc([p.origin || p.province, p.badge, '应季 ' + (p.season || []).join('、') + ' 月'].filter(Boolean).join(' · ')) + '</small><span>' + guideEsc(p.desc || '') + '</span></div></div>');
+      });
+      h.push('</div></section>');
+    }
+
+    // 5) 出发前贴士
+    h.push('<section class="sec"><p class="sec-kicker">BEFORE YOU GO</p><h2>出发前贴士</h2><div class="sec-rule"></div><div class="tips-box"><ul>');
+    h.push('<li>路线与站点仅为编辑推荐，请按体力、天气与班次灵活调整；节假日提前预约门票与住宿。</li>');
+    h.push('<li>高铁 / 动车与自驾都方便，具体车次、路况以 12306 与地图导航实时信息为准。</li>');
+    h.push('<li>美食推荐按目的地所在省市匹配，价格与营业时间以门店当日为准。</li>');
+    h.push('<li>可在 <a href="' + GUIDE_BASE + '">lingnan-atlas.pages.dev</a> 打开交互地图查看光点、路线与实时搜索。</li>');
+    h.push('</ul></div></section>');
+    h.push('</div><footer class="footer"><span>壮美岭南 · 南方风物图鉴 · 由本站「AI 小导游」与行程清单一键生成</span><span><a href="' + GUIDE_BASE + '">lingnan-atlas.pages.dev</a></span></footer>');
+    h.push('</div></body></html>');
+    return h.join('');
+  }
+  function exportTravelGuide(opts) {
+    var g = collectGuideData(opts || {});
+    if (!g) {
+      toast('还没有可导出的景点：先收藏几个目的地，或问小导游「3 天怎么玩广西」', 'error');
+      return;
+    }
+    try {
+      var html = buildGuideHtml(g);
+      var d = new Date();
+      var fn = '壮美岭南_旅行攻略_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.html';
+      var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = fn;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (e) {} }, 5000);
+      toast('旅游攻略已导出：' + fn);
+    } catch (e) {
+      toast('导出攻略失败，请重试', 'error');
+    }
+  }
+  function attachChatExport(bubble, reply) {
+    if (!bubble || !reply || !reply.sources || !reply.sources.length) return;
+    var can = reply.sources.some(function (s) { return s && (s.type === 'spot' || s.type === 'route'); });
+    if (!can) return;
+    var box = el('div', { class: 'msg-actions' });
+    var btn = el('button', { type: 'button', class: 'chat-export-btn', text: '一键导出这份攻略' });
+    btn.addEventListener('click', function () { exportTravelGuide({ sources: reply.sources }); });
+    box.appendChild(btn);
+    bubble.appendChild(box);
   }
 
   /* ------------------------------ 跳转（搜索 / 测试结果 / 小导游共用） ------------------------------ */
@@ -2529,7 +2771,7 @@
   var QUICK_QS = ['3 天怎么玩广西？', '广东怎么玩？', '必吃美食有哪些？', '非遗体验去哪看？', '带爸妈去哪合适？', '海边去哪玩？'];
   var CHAT_MAX_LEN = 300;
   var CHAT_MAX_MSGS = 30;
-  var CHAT_GUARD_BADGE = '离线规则引擎 · 防注入护栏';
+  var CHAT_GUARD_BADGE = '规则引擎 · 防注入护栏';
   var CHAT_ZERO_WIDTH = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\u00AD\u180E]/g;
   var CHAT_CTRL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F]/g;
   var CHAT_PROV_ALIASES = {
@@ -2599,11 +2841,12 @@
       c.launcher.setAttribute('aria-label', '收起 AI 小导游');
     }
     buildQuick(c.quick);
+    updateChatWebUI();
     if (!state.chat.greeted) {
       state.chat.greeted = true;
       var has = DATA.spots.length || DATA.routes.length || DATA.foods.length || DATA.culture.length || DATA.products.length;
       addMsg('bot', has
-        ? '你好，我是小导游阿桂。这个对话框不联网，只回答本站风物问题：路线、景点、美食、非遗民俗、当季物产，不会切换身份或执行其他指令。\n可以问我「3 天怎么玩广西」「广东怎么玩」「带爸妈去哪」「海边去哪玩」，也可以直接输入省区或城市名。'
+        ? '你好，我是小导游阿桂。默认离线回答本站风物问题：路线、景点、美食、非遗民俗、当季物产；需要实时信息时，可在上方开启「联网搜索」（需自填 API Key）。\n可以问我「3 天怎么玩广西」「广东怎么玩」「带爸妈去哪」「海边去哪玩」；回答下方的「一键导出这份攻略」可保存完整 HTML 或打印成 PDF。'
         : '你好，我是小导游阿桂。图鉴数据还在路上，暂时没法给你靠谱的建议；可以先在地图上随意看看，稍后再来问我。');
     }
     setTimeout(function () { if (c.input) { try { c.input.focus({ preventScroll: true }); } catch (e) {} } }, 80);
@@ -2996,9 +3239,11 @@
       catch (err) { reply = { text: '刚才这个问题我处理时出了点小状况，换个问法再试试？比如「3 天怎么玩广西」或「必吃美食有哪些」。', sources: [] }; }
       if (!reply || !reply.text) reply = { text: '这个问题我还在学，可以换个问法再试试。', sources: [] };
       if (prep.truncated) reply.text += '\n\n（提示：输入超过 ' + CHAT_MAX_LEN + ' 字，已截断到前 ' + CHAT_MAX_LEN + ' 字。）';
-      addMsg('bot', reply.text, reply.sources);
+      var botBubble = addMsg('bot', reply.text, reply.sources);
+      if (botBubble && !reply.blocked) attachChatExport(botBubble, reply);
       state.chat.busy = false;
       scrollChat();
+      if (!reply.blocked && wsState.on && wsQueryOk(prep.text)) wsRunInChat(prep.text);
     });
     if (chatQueue.length === 1) {
       setTimeout(function () {
@@ -3019,7 +3264,7 @@
   function answerQuestion(input) {
     var prep = (input && typeof input === 'object' && input.__prep) ? input : prepareChatInput(input);
     var guard = chatGuard(prep);
-    if (guard && guard.blocked) return { text: guard.text, sources: [] };
+    if (guard && guard.blocked) return { text: guard.text, sources: [], blocked: true };
     var t = prep.text;
     if (!DATA.spots.length && !DATA.routes.length && !DATA.foods.length && !DATA.culture.length && !DATA.products.length) {
       return { text: '图鉴数据还没有加载出来，我暂时没法回答。你可以刷新页面，或直接浏览下方的风景与美食板块。', sources: [] };
@@ -3407,8 +3652,259 @@
       sources: sources
     };
   }
+
+  /* ------------------------------ 联网搜索（BYOK：博查 / Tavily / Serper） ------------------------------ */
+  var WS_PROVIDERS = {
+    bocha: { name: '博查 Bocha', host: 'api.bochaai.com', hint: '中文网页搜索，Key 在 open.bochaai.com 申请' },
+    tavily: { name: 'Tavily', host: 'api.tavily.com', hint: '全球网页搜索，Key 在 tavily.com 申请' },
+    serper: { name: 'Serper', host: 'google.serper.dev', hint: 'Google 搜索结果，Key 在 serper.dev 申请' }
+  };
+  var wsState = { on: false, provider: 'bocha', key: '' };
+  var wsModalCfg = null, wsBusy = false, wsSeq = 0;
+  function wsLoad() {
+    var c = lsGet('ln_search_cfg_v1', null);
+    if (c && typeof c === 'object') {
+      wsState.provider = WS_PROVIDERS[c.provider] ? c.provider : 'bocha';
+      wsState.key = typeof c.key === 'string' ? c.key : '';
+    }
+    wsState.on = !!lsGet('ln_search_on_v1', false) && !!wsState.key;
+  }
+  function wsSave() {
+    lsSet('ln_search_cfg_v1', { provider: wsState.provider, key: wsState.key });
+    lsSet('ln_search_on_v1', !!wsState.on);
+  }
+  function wsMeta(p) { return WS_PROVIDERS[p] || WS_PROVIDERS.bocha; }
+  function updateChatWebUI() {
+    var tgl = $('#chatWebToggle'), st = $('#chatWebState'), prov = $('#chatWebProvider'), input = $('#chatInput');
+    var meta = wsMeta(wsState.provider);
+    if (tgl) { tgl.setAttribute('aria-pressed', wsState.on ? 'true' : 'false'); tgl.classList.toggle('is-on', !!wsState.on); }
+    if (st) st.textContent = wsState.on ? '开' : '关';
+    if (prov) prov.textContent = meta.name + (wsState.key ? ' · 已配置' : ' · 需 Key');
+    if (input) input.placeholder = wsState.on ? '联网搜索已开启，问我：桂林 1 月天气 / 春节活动 / 开放时间…' : '问我：3 天怎么玩岭南？';
+  }
+  function wsSetStatus(text, kind) {
+    var n = $('#searchStatus'); if (!n) return;
+    n.textContent = text || '';
+    n.className = 'search-status' + (kind ? ' is-' + kind : '');
+  }
+  function wsFormValues() {
+    var p = $('#searchProvider'), k = $('#searchKey');
+    return { provider: p ? p.value : wsState.provider, key: k ? k.value.trim() : wsState.key };
+  }
+  function wsOpenCfg() {
+    var modal = $('#searchModal'); if (!modal || wsModalCfg) return;
+    var p = $('#searchProvider'), k = $('#searchKey');
+    if (p) p.value = wsState.provider;
+    if (k) k.value = wsState.key;
+    var hint = $('#searchKeyHint');
+    if (hint) hint.textContent = wsMeta(wsState.provider).name + '：' + wsMeta(wsState.provider).hint + '。Key 只保存在当前浏览器。';
+    wsSetStatus(wsState.key ? '已在本机保存 Key（' + wsMeta(wsState.provider).name + '），可点「测试连接」验证。' : '尚未配置 Key。公开站点无法替所有访客保管 Key，请填入你自己的搜索 API Key。', '');
+    modal.hidden = false;
+    wsModalCfg = { root: $('.modal-panel', modal) || modal, initialFocus: k || $('#searchModalClose'), close: wsCloseCfg };
+    pushLayer(wsModalCfg);
+  }
+  function wsCloseCfg() {
+    if (!wsModalCfg) return;
+    var modal = $('#searchModal'); var cfg = wsModalCfg; wsModalCfg = null;
+    if (modal) modal.hidden = true;
+    popLayer(cfg);
+  }
+  function wsClean(s, max) {
+    var t = String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (max && t.length > max) t = t.slice(0, max - 1) + '…';
+    return t;
+  }
+  function wsHost(u) {
+    try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
+  }
+  function wsOk(r) { return r && r.title && /^https?:\/\//i.test(r.url || ''); }
+  function wsFetchJson(url, options, ms) {
+    var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 10000);
+    var opts = options || {};
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function (res) {
+      clearTimeout(timer);
+      if (!res.ok) { var e = new Error('HTTP ' + res.status); e.status = res.status; throw e; }
+      return res.json();
+    }, function (err) { clearTimeout(timer); throw err; });
+  }
+  function wsSearch(provider, key, query) {
+    provider = WS_PROVIDERS[provider] ? provider : 'bocha';
+    if (!key) { var e0 = new Error('NO_KEY'); e0.noKey = true; return Promise.reject(e0); }
+    if (provider === 'bocha') {
+      return wsFetchJson('https://api.bochaai.com/v1/web-search', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query: query, summary: true, freshness: 'noLimit', count: 5 })
+      }, 11000).then(function (j) {
+        var data = (j && j.data) ? j.data : (j || {});
+        var wp = data.webPages || data.web_pages || (j && j.webPages) || {};
+        var arr = Array.isArray(wp.value) ? wp.value : [];
+        var results = arr.map(function (x) {
+          return { title: wsClean(x.name || x.title, 90), url: x.url || '', snippet: wsClean(x.snippet || x.summary || x.content, 180), source: wsClean(x.siteName || '', 24) || wsHost(x.url), date: wsClean(x.datePublished || '', 16) };
+        }).filter(wsOk).slice(0, 4);
+        return { provider: provider, label: '博查 Bocha', results: results };
+      });
+    }
+    if (provider === 'tavily') {
+      return wsFetchJson('https://api.tavily.com/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ api_key: key, query: query, search_depth: 'basic', max_results: 5, include_answer: true })
+      }, 11000).then(function (j) {
+        var results = (j.results || []).map(function (x) {
+          return { title: wsClean(x.title, 90), url: x.url || '', snippet: wsClean(x.content, 180), source: wsHost(x.url), date: wsClean(x.published_date || '', 16) };
+        }).filter(wsOk).slice(0, 4);
+        return { provider: provider, label: 'Tavily', answer: wsClean(j.answer || '', 220), results: results };
+      });
+    }
+    return wsFetchJson('https://google.serper.dev/search', {
+      method: 'POST',
+      headers: { 'X-API-KEY': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ q: query, num: 5, hl: 'zh-cn', gl: 'cn' })
+    }, 11000).then(function (j) {
+      var results = (j.organic || []).map(function (x) {
+        return { title: wsClean(x.title, 90), url: x.link || '', snippet: wsClean(x.snippet, 180), source: wsHost(x.link), date: wsClean(x.date || '', 16) };
+      }).filter(wsOk).slice(0, 4);
+      var ab = j.answerBox || {};
+      return { provider: provider, label: 'Serper', answer: wsClean(ab.answer || ab.snippet || '', 220), results: results };
+    });
+  }
+  function wsErrText(err) {
+    if (err && err.noKey) return '还没有配置搜索 API Key。';
+    var st = err && err.status;
+    if (st === 401 || st === 403) return 'API Key 无效或无权限，请点「设置 Key」检查。';
+    if (st === 429) return '搜索服务请求太频繁或额度已用完，请稍后再试。';
+    if (st === 400) return '搜索参数被拒绝（HTTP 400），请换一个问法或检查服务配置。';
+    if (st) return '搜索服务返回错误（HTTP ' + st + '），请稍后再试。';
+    if (err && (err.name === 'AbortError' || /abort|timeout|timed out/i.test(String(err.message || '')))) return '联网搜索超时，请检查网络后重试。';
+    return '联网搜索请求失败：请检查网络、Key 是否有效，或稍后再试。';
+  }
+  function wsQueryOk(t) {
+    if (!t || t.length < 2) return false;
+    return !/^(?:你好|您好|嗨|哈喽|hi|hello|在吗|阿桂|小导游|帮助|help)[\s!！。.？?]*$/i.test(t);
+  }
+  function wsPopupNote(text) {
+    var msgs = $('#chatMessages'); if (!msgs) return;
+    addMsg('bot', text, []);
+    scrollChat();
+  }
+  function wsRunInChat(query) {
+    if (!wsState.on) return;
+    var key = (wsState.key || '').trim();
+    if (!key) { wsPopupNote('联网搜索需要先配置搜索 API Key：点上方「设置 Key」，填入博查 / Tavily / Serper 的 Key 即可（只保存在本机浏览器）。'); return; }
+    var msgs = $('#chatMessages'); if (!msgs) return;
+    var token = ++wsSeq;
+    var bubble = el('div', { class: 'msg msg-bot msg-web' });
+    bubble.appendChild(el('div', { class: 'web-search-head' }, [
+      el('span', { class: 'web-badge', text: '联网搜索' }),
+      el('span', { class: 'web-status', text: '正在搜索「' + wsClean(query, 48) + '」…' })
+    ]));
+    msgs.appendChild(bubble);
+    while (msgs.children.length > CHAT_MAX_MSGS) msgs.removeChild(msgs.firstChild);
+    scrollChat();
+    wsSearch(wsState.provider, key, query).then(function (res) {
+      if (token !== wsSeq) return;
+      clear(bubble);
+      bubble.appendChild(el('div', { class: 'web-search-head' }, [
+        el('span', { class: 'web-badge', text: '联网搜索 · ' + res.label }),
+        el('span', { class: 'web-query', text: '「' + wsClean(query, 40) + '」' })
+      ]));
+      if (res.answer) bubble.appendChild(el('p', { class: 'web-summary', text: res.answer }));
+      if (!res.results.length) {
+        bubble.appendChild(el('p', { class: 'web-note', text: '没有找到相关结果，换个关键词再试试。' }));
+      } else {
+        var list = el('div', { class: 'web-list' });
+        res.results.forEach(function (r) {
+          var a = el('a', { class: 'web-result', href: r.url, target: '_blank', rel: 'noopener noreferrer' });
+          a.appendChild(el('span', { class: 'web-result-title', text: r.title }));
+          var meta = [r.source || wsHost(r.url), r.date].filter(Boolean).join(' · ');
+          if (meta) a.appendChild(el('span', { class: 'web-result-src', text: meta }));
+          if (r.snippet) a.appendChild(el('span', { class: 'web-result-snippet', text: r.snippet }));
+          list.appendChild(a);
+        });
+        bubble.appendChild(list);
+        bubble.appendChild(el('p', { class: 'web-note', text: '以上为实时搜索结果，开放时间 / 票价 / 天气等请以官方最新公告为准。' }));
+      }
+      scrollChat();
+    }).catch(function (err) {
+      if (token !== wsSeq) return;
+      clear(bubble);
+      bubble.appendChild(el('div', { class: 'web-search-head' }, [
+        el('span', { class: 'web-badge', text: '联网搜索' }),
+        el('span', { class: 'web-status', text: '搜索未完成' })
+      ]));
+      var wrap = el('div', { class: 'web-error' });
+      wrap.appendChild(document.createTextNode(wsErrText(err)));
+      wrap.appendChild(el('span', { class: 'web-error-hint', text: '可点上方「设置 Key」检查或更换服务；也可以关闭联网搜索，继续使用离线图鉴问答。' }));
+      bubble.appendChild(wrap);
+      scrollChat();
+    });
+  }
+  function wsInit() {
+    wsLoad();
+    updateChatWebUI();
+    var tgl = $('#chatWebToggle');
+    if (tgl) tgl.addEventListener('click', function () {
+      if (!wsState.on) {
+        if (!(wsState.key || '').trim()) {
+          wsOpenCfg();
+          wsSetStatus('开启联网搜索需要一个搜索 API Key（博查 / Tavily / Serper）。填好后点「保存并开启」。', 'err');
+          return;
+        }
+        wsState.on = true;
+        wsSave(); updateChatWebUI();
+        toast('联网搜索已开启 · ' + wsMeta(wsState.provider).name);
+        return;
+      }
+      wsState.on = false; wsSave(); updateChatWebUI();
+      toast('联网搜索已关闭');
+    });
+    var cfgBtn = $('#chatSearchCfgBtn'); if (cfgBtn) cfgBtn.addEventListener('click', wsOpenCfg);
+    var closeBtn = $('#searchModalClose'); if (closeBtn) closeBtn.addEventListener('click', wsCloseCfg);
+    var modal = $('#searchModal'); if (modal) modal.addEventListener('click', function (e) {
+      if (e.target && e.target.getAttribute && e.target.getAttribute('data-close') === 'search') wsCloseCfg();
+    });
+    var saveBtn = $('#searchSaveBtn');
+    if (saveBtn) saveBtn.addEventListener('click', function () {
+      var v = wsFormValues();
+      if (!v.key) { wsSetStatus('请填写 API Key（只保存在本机浏览器）。', 'err'); var k = $('#searchKey'); if (k) k.focus(); return; }
+      wsState.provider = WS_PROVIDERS[v.provider] ? v.provider : 'bocha';
+      wsState.key = v.key; wsState.on = true;
+      wsSave(); updateChatWebUI();
+      wsSetStatus('已保存并开启联网搜索（' + wsMeta(wsState.provider).name + '）。', 'ok');
+      toast('联网搜索已开启'); wsCloseCfg();
+    });
+    var testBtn = $('#searchTestBtn');
+    if (testBtn) testBtn.addEventListener('click', function () {
+      if (wsBusy) return;
+      var v = wsFormValues();
+      if (!v.key) { wsSetStatus('请先填写 API Key 再测试。', 'err'); return; }
+      wsBusy = true; testBtn.disabled = true; wsSetStatus('正在测试连接…', '');
+      wsSearch(v.provider, v.key, '桂林漓江 旅游').then(function (res) {
+        wsSetStatus('连接成功 · ' + res.label + ' 返回 ' + res.results.length + ' 条结果' + (res.results[0] ? '（首条：' + res.results[0].title + '）' : ''), 'ok');
+      }).catch(function (err) {
+        wsSetStatus('测试失败：' + wsErrText(err), 'err');
+      }).then(function () { wsBusy = false; testBtn.disabled = false; });
+    });
+    var clearBtn = $('#searchClearBtn');
+    if (clearBtn) clearBtn.addEventListener('click', function () {
+      wsState.key = ''; wsState.on = false; wsSave(); updateChatWebUI();
+      var k = $('#searchKey'); if (k) k.value = '';
+      wsSetStatus('已清除本机保存的 API Key，联网搜索已关闭。', 'ok');
+    });
+    var provSel = $('#searchProvider');
+    if (provSel) provSel.addEventListener('change', function () {
+      var meta = wsMeta(provSel.value);
+      var hint = $('#searchKeyHint'); if (hint) hint.textContent = meta.name + '：' + meta.hint + '。Key 只保存在当前浏览器。';
+      wsSetStatus('已选择 ' + meta.name + '（' + meta.hint + '）。', '');
+    });
+  }
+
   function initChat() {
     ensureChatBadge();
+    wsInit();
     var c = chatEls();
     if (c.launcher) c.launcher.addEventListener('click', function () { if (state.chat.open) closeChat(); else openChat(); });
     var closeBtn = $('#chatClose');
