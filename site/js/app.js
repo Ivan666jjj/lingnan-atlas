@@ -3717,7 +3717,16 @@
   function wsHost(u) {
     try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; }
   }
-  function wsOk(r) { return r && r.title && /^https?:\/\//i.test(r.url || ''); }
+  function wsOk(r) {
+    if (!r || !r.title || !r.url || String(r.url).length > 2048) return false;
+    try {
+      var u = new URL(r.url);
+      if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+      if (u.username || u.password) return false;
+      r.url = u.href;
+      return true;
+    } catch (e) { return false; }
+  }
   function wsFetchJson(url, options, ms) {
     var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ms || 10000);

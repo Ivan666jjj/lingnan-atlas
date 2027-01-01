@@ -4,3 +4,5 @@ scripts/
 CONTRACT.md
 wrangler.toml
 *.log
+
+.wrangler/

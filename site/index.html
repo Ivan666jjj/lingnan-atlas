@@ -3,6 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self' https://api.bochaai.com https://api.tavily.com https://google.serper.dev; media-src 'self' blob:; manifest-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>壮美岭南 · 南方风物图鉴</title>
   <meta name="description" content="壮美岭南 · 南方风物图鉴：以广西为起点，串联广东、湖南、贵州、云南、海南、福建、江西、湖北、重庆、四川等南方省区的文旅图鉴。可拖拽的 3D 风物轮播、可点选省区的岭南交互地图、主题路线动画、特色风景、民俗非遗、舌尖美食、应季物产与岭南人格测试。">
   <meta name="theme-color" content="#08120F">
@@ -17,7 +19,7 @@
   <link rel="preload" as="image" href="assets/img/hero.webp" fetchpriority="high">
   <link rel="stylesheet" href="css/style.css">
   <script src="js/geo.js" defer></script>
-  <script src="js/data.js" defer onerror="void 0"></script>
+  <script src="js/data.js" defer></script>
   <script src="js/app.js" defer></script>
   <script src="js/fx.js" defer></script>
 </head>

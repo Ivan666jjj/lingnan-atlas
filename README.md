@@ -21,7 +21,7 @@
 | 主题路线 | 7 条 |
 | 风物（民俗 / 美食 / 物产） | 6 / 6 / 4 |
 | 广西地级市覆盖 | **14 / 14 全覆盖** |
-| 真实授权照片 | 57 张（Wikimedia Commons，CC） |
+| 真实授权照片 | 64 张（Wikimedia Commons，CC） |
 | 整站体积 | 约 16 MB（可离线浏览） |
 
 ---
@@ -33,6 +33,7 @@
 - **五重风物**：3D 拖拽卡片轮播、按省筛选的风景图鉴、民俗非遗、带味觉坐标与「今晚吃什么」抽签的舌尖岭南、12 个月应季物产条。
 - **智能玩法**：`⌘K` 全站搜索、「AI 小导游」离线规则问答（内置提示词注入护栏、越界话题拦截与未收录地区兜底）+ **可选联网搜索**（自填 API Key，支持博查 Bocha / Tavily / Serper）、**一键导出旅游攻略**（HTML，可直接打印 / 另存为 PDF）、五题「你是哪种岭南人」小测并生成 1080×1440 分享海报、行程海报下载。
 - **视觉与体验**：夜航墨绿 + 流金 + 宋韵；开场 preloader、Hero 视差与金尘粒子、卡片 spotlight / 轻 3D 倾斜、顶部滚动进度、路线流光、光点涟漪、音乐均衡器；支持 `prefers-reduced-motion`、键盘操作、focus trap、语义化标签与移动端适配。
+- **安全基线**：响应头与页面 meta 双重 CSP（脚本仅同源、禁止 object / form / 内嵌框架，联网搜索仅放行博查 / Tavily / Serper 三个域名）、HSTS、`X-Frame-Options: DENY`、`Permissions-Policy`、COOP / CORP 与 `noopener noreferrer` 外链；全部文本走 DOM 文本节点渲染（无 `innerHTML`），联网搜索结果做协议 / 凭据 / 长度校验；AI 小导游带提示词注入护栏，搜索 Key 只存访客本机浏览器。
 - **内容数据驱动**：所有景点、路线、风物、题目都在 [`site/js/data.js`](site/js/data.js)；新增一个目的地 = 一张图 + 一条 JSON。
 
 | 交互地图 · 主题路线 | 广西 14 市全覆盖 |
@@ -66,7 +67,7 @@
 - **交互**：SVG 路线曲线与流光、IntersectionObserver 揭示、requestAnimationFrame 节流、Pointer Events 拖拽 / 倾斜 / 视差、Canvas 海报导出、SpeechSynthesis 语音导览、localStorage 行程与账号
 - **AI 小导游**：离线规则检索 + 安全护栏（输入归一化、leet / 零宽字符 / URL / Base64 解码复查，中英注入模式拦截、话题围栏、未收录地区兜底）
 - **部署**：Cloudflare Pages（`https://lingnan-atlas.pages.dev/`），另有 Workers 静态资源版本
-- **图片**：57 张 Wikimedia Commons 授权照片，逐张裁切转 WebP；署名见 [`site/CREDITS.md`](site/CREDITS.md) 与站内「图片来源与致谢」
+- **图片**：64 张 Wikimedia Commons 授权照片，逐张裁切转 WebP；署名见 [`site/CREDITS.md`](site/CREDITS.md) 与站内「图片来源与致谢」
 
 ### 30 秒介绍视频
 
@@ -108,7 +109,7 @@ site/
   js/geo.js             DataV 省界预投影 SVG 路径 + 经纬度投影函数
   js/app.js             搜索、地图、路线、抽屉、行程、攻略导出、测试、AI 小导游、联网搜索与护栏
   js/fx.js              视觉特效层（preloader / 视差 / 粒子 / 倾斜 / 流光 / 进度条）
-  assets/img/*.webp     57 张 Wikimedia Commons 授权图片
+  assets/img/*.webp     64 张 Wikimedia Commons 授权图片
   assets/audio/bgm.mp3  原创配乐《山海入梦》
   CREDITS.md            图片授权与署名
 media/                  30 秒介绍视频与封面
