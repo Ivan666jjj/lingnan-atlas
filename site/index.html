@@ -747,13 +747,15 @@
 
   <!-- ================= AI 小导游 ================= -->
   <button class="chat-launcher" id="chatLauncher" type="button" aria-label="打开 AI 小导游" aria-expanded="false" aria-controls="chatPanel">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 0 1 4 13.5z"/><circle cx="9" cy="10" r="1"/><circle cx="12.5" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>
-    <span class="chat-launcher-text">小导游</span>
+    <span class="chat-launcher-halo" aria-hidden="true"></span>
+    <img class="chat-launcher-fig" src="assets/img/guide-agu.webp" alt="" width="544" height="680" draggable="false" decoding="async">
+    <img class="chat-launcher-face" src="assets/img/guide-agu-avatar.webp" alt="" width="220" height="220" draggable="false" decoding="async">
+    <span class="chat-launcher-tip" aria-hidden="true">我是阿桂，点我问路</span>
   </button>
 
   <section class="chat-panel" id="chatPanel" role="dialog" aria-label="AI 小导游" hidden>
     <header class="chat-head">
-      <div class="chat-avatar" aria-hidden="true">桂</div>
+      <div class="chat-avatar" aria-hidden="true"><img src="assets/img/guide-agu-avatar.webp" alt="" width="76" height="76"></div>
       <div class="chat-head-text">
         <strong>AI 小导游</strong>
         <span>规则问答 + 可选联网搜索 · 数据来自本站图鉴</span>

@@ -72,3 +72,7 @@
 | `assets/img/baise.webp` | [Baise Uprising Memorial Hall (20230403093401).jpg](https://commons.wikimedia.org/wiki/File:Baise_Uprising_Memorial_Hall_(20230403093401).jpg) | N509FZ | CC BY-SA 4.0 |
 
 地图边界：阿里云 DataV GeoAtlas，仅作示意。
+
+## 原创形象
+
+AI 小导游「阿桂」的 3D 白模手办形象（`assets/img/guide-agu.webp`、`assets/img/guide-agu-avatar.webp`）为本站原创建模与渲染作品（Blender 4.5 程序化建模 + Cycles 白模渲染 + 后期调色），不来自 Wikimedia Commons，与本站代码同样以 MIT 许可发布。
