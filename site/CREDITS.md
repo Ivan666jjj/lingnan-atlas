@@ -75,4 +75,4 @@
 
 ## 原创形象
 
-AI 小导游「阿桂」的 3D 白模手办形象（`assets/img/guide-agu.webp`、`assets/img/guide-agu-avatar.webp`）为本站原创建模与渲染作品（Blender 4.5 程序化建模 + Cycles 白模渲染 + 后期调色），不来自 Wikimedia Commons，与本站代码同样以 MIT 许可发布。
+AI 小导游「阿桂」的 3D 手办形象（`assets/img/guide-agu-color.webp`、`assets/img/guide-agu-color-avatar.webp`，靛蓝壮锦彩色版；另有白模版存档于 outputs）为本站原创建模与渲染作品（Blender 4.5 程序化建模 + Cycles 渲染 + 后期调色），不来自 Wikimedia Commons，与本站代码同样以 MIT 许可发布。
