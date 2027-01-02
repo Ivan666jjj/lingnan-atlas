@@ -3916,6 +3916,11 @@
     wsInit();
     var c = chatEls();
     if (c.launcher) c.launcher.addEventListener('click', function () { if (state.chat.open) closeChat(); else openChat(); });
+    if (c.launcher) {
+      var tipOff = function () { if (window.scrollY > 140) c.launcher.classList.add('is-tip-off'); };
+      window.addEventListener('scroll', tipOff, { passive: true });
+      tipOff();
+    }
     var closeBtn = $('#chatClose');
     if (closeBtn) closeBtn.addEventListener('click', closeChat);
     if (c.form) c.form.addEventListener('submit', function (e) { e.preventDefault(); sendChat(c.input ? c.input.value : ''); });
