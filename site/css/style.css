@@ -1323,6 +1323,8 @@ html { -webkit-tap-highlight-color: transparent; }
 .chat-launcher:hover .chat-launcher-tip, .chat-launcher:focus-visible .chat-launcher-tip { animation: none; opacity: 1; transform: none; }
 .chat-launcher:focus-visible { outline: 2px solid var(--gold-2); outline-offset: 4px; }
 .chat-launcher.is-tip-off .chat-launcher-tip { display: none; }
+.chat-launcher.is-talking .chat-launcher-tip { display: block; animation: none; opacity: 1; transform: none; visibility: visible; }
+.chat-launcher.is-dancing .chat-launcher-fig { animation: none; }
 .chat-launcher.is-open { opacity: 0; transform: translateY(22px) scale(.95); pointer-events: none; }
 @keyframes aguFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes aguTip {

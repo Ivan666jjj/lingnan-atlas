@@ -3911,6 +3911,87 @@
     });
   }
 
+  function initAguDance(c) {
+    var launcher = c && c.launcher;
+    if (!launcher) return;
+    var fig = launcher.querySelector('.chat-launcher-fig');
+    var tip = launcher.querySelector('.chat-launcher-tip');
+    if (!fig) return;
+    var STATIC_SRC = fig.getAttribute('src') || '';
+    var DANCE_SRC = 'assets/img/guide-agu-dance.webp';
+    if (!STATIC_SRC) return;
+    var PHRASES = [
+      '右键我，跳支舞给你看～',
+      '嘿～要一起跳竹竿舞吗？',
+      '绣球抛给你！',
+      '三月三，唱山歌咯～',
+      '点我问路，我带你逛岭南',
+      '我在等你去广西玩呢'
+    ];
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var dancing = false, danceTimer = null, tipTimer = null, idleTimer = null, phraseIdx = 0, preloaded = false;
+
+    function preloadDance() {
+      if (preloaded) return;
+      preloaded = true;
+      try { var im = new Image(); im.src = DANCE_SRC; } catch (e) {}
+    }
+    function say(text, hold) {
+      if (!tip) return;
+      tip.textContent = text;
+      launcher.classList.remove('is-tip-off');
+      launcher.classList.add('is-talking');
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () {
+        launcher.classList.remove('is-talking');
+        if (window.scrollY > 140) launcher.classList.add('is-tip-off');
+      }, hold || 2800);
+    }
+    function stopDance() {
+      if (danceTimer) { clearTimeout(danceTimer); danceTimer = null; }
+      if (!dancing) return;
+      dancing = false;
+      launcher.classList.remove('is-dancing');
+      fig.src = STATIC_SRC;
+    }
+    function dance(text, hold) {
+      if (state.chat.open) return;
+      preloadDance();
+      var reduce = !!(mq && mq.matches);
+      if (!reduce) {
+        dancing = true;
+        launcher.classList.add('is-dancing');
+        fig.src = DANCE_SRC;
+        if (danceTimer) clearTimeout(danceTimer);
+        danceTimer = setTimeout(stopDance, 2300);
+      }
+      if (text) say(text, hold || 2800);
+    }
+    function nextPhrase() {
+      phraseIdx = (phraseIdx + 1) % PHRASES.length;
+      return PHRASES[phraseIdx];
+    }
+
+    launcher.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      dance(nextPhrase(), 3000);
+    });
+    launcher.addEventListener('pointerenter', preloadDance, { once: true });
+    launcher.addEventListener('touchstart', preloadDance, { once: true, passive: true });
+
+    function scheduleIdle() {
+      if (idleTimer) clearTimeout(idleTimer);
+      if (mq && mq.matches) return;
+      var delay = 24000 + Math.random() * 18000;
+      idleTimer = setTimeout(function () {
+        if (!state.chat.open && !document.hidden && !dancing) dance(null, 0);
+        scheduleIdle();
+      }, delay);
+    }
+    scheduleIdle();
+    document.addEventListener('visibilitychange', function () { if (document.hidden) stopDance(); });
+  }
+
   function initChat() {
     ensureChatBadge();
     wsInit();
@@ -3921,6 +4002,7 @@
       window.addEventListener('scroll', tipOff, { passive: true });
       tipOff();
     }
+    initAguDance(c);
     var closeBtn = $('#chatClose');
     if (closeBtn) closeBtn.addEventListener('click', closeChat);
     if (c.form) c.form.addEventListener('submit', function (e) { e.preventDefault(); sendChat(c.input ? c.input.value : ''); });
